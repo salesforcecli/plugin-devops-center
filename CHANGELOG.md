@@ -1,3 +1,9 @@
+## [2.3.18](https://github.com/salesforcecli/plugin-devops-center/compare/2.3.17...2.3.18) (2026-11-29)
+
+### Bug Fixes
+
+- **deps:** bump @salesforce/ts-types from 3.2.3 to 3.2.4 ([865ee89](https://github.com/salesforcecli/plugin-devops-center/commit/865ee8978894f0a3c6dee834c98def752310f03c))
+
 ## [2.3.17](https://github.com/salesforcecli/plugin-devops-center/compare/2.3.16...2.3.17) (2026-11-17)
 
 ### Bug Fixes
