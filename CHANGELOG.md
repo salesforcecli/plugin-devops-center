@@ -1,3 +1,9 @@
+## [2.3.20](https://github.com/salesforcecli/plugin-devops-center/compare/2.3.19...2.3.20) (2026-12-06)
+
+### Bug Fixes
+
+- **deps:** bump cross-spawn from 7.0.6 to 7.1.2 ([3113f56](https://github.com/salesforcecli/plugin-devops-center/commit/3113f565faa1b3a842d07a18a4eb938623658c59))
+
 ## [2.3.19](https://github.com/salesforcecli/plugin-devops-center/compare/2.3.18...2.3.19) (2026-12-06)
 
 ### Bug Fixes
