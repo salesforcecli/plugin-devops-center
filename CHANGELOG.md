@@ -1,3 +1,9 @@
+## [2.3.19](https://github.com/salesforcecli/plugin-devops-center/compare/2.3.18...2.3.19) (2026-12-06)
+
+### Bug Fixes
+
+- **deps:** bump websocket-driver from 0.7.5 to 0.8.3 ([5eccb5c](https://github.com/salesforcecli/plugin-devops-center/commit/5eccb5ce21c404c76279d661b017e3376f6f1eed))
+
 ## [2.3.18](https://github.com/salesforcecli/plugin-devops-center/compare/2.3.17...2.3.18) (2026-11-29)
 
 ### Bug Fixes
