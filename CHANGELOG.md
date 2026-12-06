@@ -1,3 +1,9 @@
+## [2.3.21](https://github.com/salesforcecli/plugin-devops-center/compare/2.3.20...2.3.21) (2026-12-06)
+
+### Bug Fixes
+
+- **deps:** bump ws from 8.21.0 to 8.23.1 ([db5d70e](https://github.com/salesforcecli/plugin-devops-center/commit/db5d70e05e2a101f6d6fb693a6a1c206ec792a49))
+
 ## [2.3.20](https://github.com/salesforcecli/plugin-devops-center/compare/2.3.19...2.3.20) (2026-12-06)
 
 ### Bug Fixes
