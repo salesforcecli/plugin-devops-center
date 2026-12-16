@@ -1,3 +1,9 @@
+## [2.3.22](https://github.com/salesforcecli/plugin-devops-center/compare/2.3.21...2.3.22) (2026-12-16)
+
+### Bug Fixes
+
+- **deps:** bump semver from 5.7.2 to 5.7.3 ([c659663](https://github.com/salesforcecli/plugin-devops-center/commit/c659663315541667e38f7de51361c7d64596ef2a))
+
 ## [2.3.21](https://github.com/salesforcecli/plugin-devops-center/compare/2.3.20...2.3.21) (2026-12-06)
 
 ### Bug Fixes
