@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { ConfigAggregator, Messages, Org } from '@salesforce/core';
+import { ConfigAggregator, Messages, Org, OrgConfigProperties } from '@salesforce/core';
 import { Duration } from '@salesforce/kit';
 import { Flags } from '@salesforce/sf-plugins-core';
 import { Flags as OclifFlags } from '@oclif/core';
@@ -61,6 +61,21 @@ export const requiredDoceOrgFlag = OclifFlags.custom({
   required: true,
 });
 
+/**
+ * Target org flag for the `devops` commands.
+ * If no value is passed in, it prefers the --target-devops-center config variable over target-org.
+ */
+export const requiredDoceTargetOrg = (): OptionFlag<Org> =>
+  Flags.requiredOrg({
+    summary: messages.getMessage('flags.target-org.summary'),
+    default: async () => {
+      const aliasOrUsername = await getDefaultDoceTargetOrgAlias();
+      if (!aliasOrUsername) throw messages.createError('errors.NoDefaultDoceTargetOrg');
+      return Org.create({ aliasOrUsername });
+    },
+    defaultHelp: async () => getDefaultDoceTargetOrgAlias(),
+  });
+
 export const jobId: OptionFlag<string | undefined> = Flags.salesforceId({
   char: 'i',
   description: messages.getMessage('flags.job-id.description'),
@@ -91,6 +106,17 @@ export const concise: BooleanFlag<boolean> = Flags.boolean({
 export const getDefaultDevopsCenterUsernameAlias = async (): Promise<string | undefined> => {
   const config = await ConfigAggregator.create({ customConfigMeta: ConfigMeta });
   return config.getInfo(ConfigVars.TARGET_DEVOPS_CENTER)?.value?.toString();
+};
+
+/**
+ * Helper to get the username or alias of the default org for the `devops` commands:
+ * the target-devops-center config variable, falling back to target-org.
+ */
+const getDefaultDoceTargetOrgAlias = async (): Promise<string | undefined> => {
+  const config = await ConfigAggregator.create({ customConfigMeta: ConfigMeta });
+  return [ConfigVars.TARGET_DEVOPS_CENTER, OrgConfigProperties.TARGET_ORG]
+    .map((key) => config.getInfo(key)?.value as string | undefined)
+    .find(Boolean);
 };
 
 /**

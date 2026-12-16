@@ -16,6 +16,7 @@
 
 import { Messages, Org } from '@salesforce/core';
 import { SfCommand, Flags } from '@salesforce/sf-plugins-core';
+import { requiredDoceTargetOrg } from '../../../common/flags/flags.js';
 import {
   createPipeline,
   CreatePipelineResult,
@@ -35,7 +36,7 @@ export default class DevopsPipelineCreate extends SfCommand<CreatePipelineResult
   public static readonly examples = messages.getMessages('examples');
 
   public static readonly flags = {
-    'target-org': Flags.requiredOrg(),
+    'target-org': requiredDoceTargetOrg(),
     'api-version': Flags.orgApiVersion(),
     name: Flags.string({
       summary: messages.getMessage('flags.name.summary'),

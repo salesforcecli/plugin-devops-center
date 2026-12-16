@@ -16,6 +16,7 @@
 
 import { Messages, Org } from '@salesforce/core';
 import { SfCommand, Flags } from '@salesforce/sf-plugins-core';
+import { requiredDoceTargetOrg } from '../../../common/flags/flags.js';
 import { getPipeline, PipelineGetResult } from '../../../utils/getPipeline.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
@@ -28,7 +29,7 @@ export default class DevopsPipelineGet extends SfCommand<PipelineGetResult> {
   public static readonly examples = messages.getMessages('examples');
 
   public static readonly flags = {
-    'target-org': Flags.requiredOrg(),
+    'target-org': requiredDoceTargetOrg(),
     'api-version': Flags.orgApiVersion(),
     'pipeline-id': Flags.salesforceId({
       summary: messages.getMessage('flags.pipeline-id.summary'),
