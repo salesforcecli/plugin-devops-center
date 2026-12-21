@@ -18,11 +18,12 @@ import { expect } from '@oclif/test';
 import { assert } from 'chai';
 import sinon from 'sinon';
 import { Parser } from '@oclif/core';
-import { ConfigAggregator, Org } from '@salesforce/core';
+import { ConfigAggregator, Org, OrgConfigProperties } from '@salesforce/core';
 import { Duration } from '@salesforce/kit';
 import { ConfigVars } from '../../src/configMeta.js';
 import {
   requiredDoceOrgFlag,
+  requiredDoceTargetOrg,
   wait,
   verbose,
   concise,
@@ -192,6 +193,74 @@ describe('requiredDoceOrgFlag', () => {
     });
     const defaultDoceAlias = await getDefaultDevopsCenterUsernameAlias();
     expect(defaultDoceAlias).to.equal(undefined);
+  });
+});
+
+describe('requiredDoceTargetOrg', () => {
+  const TARGET_ORG_ALIAS = 'target-org';
+  const MOCK_TARGET_ORG = { id: '3', getAlias: () => TARGET_ORG_ALIAS };
+  let sandbox: sinon.SinonSandbox;
+
+  // mock the target-devops-center and target-org config vars
+  const stubConfig = (doceAlias?: string, targetOrgAlias?: string): void => {
+    const getInfo = sandbox.stub(ConfigAggregator.prototype, 'getInfo');
+    getInfo
+      .withArgs(ConfigVars.TARGET_DEVOPS_CENTER)
+      .returns({ key: ConfigVars.TARGET_DEVOPS_CENTER, value: doceAlias } as never);
+    getInfo
+      .withArgs(OrgConfigProperties.TARGET_ORG)
+      .returns({ key: OrgConfigProperties.TARGET_ORG, value: targetOrgAlias } as never);
+  };
+  const parse = async (argv: string[] = []): Promise<unknown> =>
+    (await Parser.parse(argv, { flags: { 'target-org': requiredDoceTargetOrg() } })).flags['target-org'];
+
+  beforeEach(() => {
+    sandbox = sinon.createSandbox();
+    // unknown aliases call through to the real Org.create
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const create = sandbox.stub(Org, 'create' as any).callThrough();
+    create.withArgs({ aliasOrUsername: TARGET_DEVOPS_CENTER_ALIAS }).returns(MOCK_TARGET_DEVOPS_CENTER);
+    create.withArgs({ aliasOrUsername: TARGET_ORG_ALIAS }).returns(MOCK_TARGET_ORG);
+    create.withArgs({ aliasOrUsername: MOCK_DOCE_ORG.getAlias() }).returns(MOCK_DOCE_ORG);
+  });
+
+  afterEach(() => {
+    sandbox.restore();
+  });
+
+  it('prefers the target-devops-center config var over target-org', async () => {
+    stubConfig(TARGET_DEVOPS_CENTER_ALIAS, TARGET_ORG_ALIAS);
+    expect(await parse()).to.equal(MOCK_TARGET_DEVOPS_CENTER);
+  });
+
+  it('falls back to the target-org config var when target-devops-center is not set', async () => {
+    stubConfig(undefined, TARGET_ORG_ALIAS);
+    expect(await parse()).to.equal(MOCK_TARGET_ORG);
+  });
+
+  it('uses the --target-org flag value over both config vars', async () => {
+    stubConfig(TARGET_DEVOPS_CENTER_ALIAS, TARGET_ORG_ALIAS);
+    expect(await parse([`--target-org=${MOCK_DOCE_ORG.getAlias()}`])).to.equal(MOCK_DOCE_ORG);
+  });
+
+  it('fails when no value is passed in and neither config var is set', async () => {
+    stubConfig();
+    try {
+      await parse();
+      assert.fail('This should have failed');
+    } catch (err) {
+      expect((err as Error).name).to.equal('NoDefaultDoceTargetOrgError');
+    }
+  });
+
+  it('fails when the target-devops-center config var is set but invalid, without falling back to target-org', async () => {
+    stubConfig('invalid-target-devops-center', TARGET_ORG_ALIAS);
+    try {
+      await parse();
+      assert.fail('This should have failed');
+    } catch (err) {
+      expect((err as Error).message).to.include('No authorization information found for invalid-target-devops-center');
+    }
   });
 });
 

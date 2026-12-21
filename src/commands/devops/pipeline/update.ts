@@ -16,6 +16,7 @@
 
 import { Connection, Messages, Org } from '@salesforce/core';
 import { SfCommand, Flags } from '@salesforce/sf-plugins-core';
+import { requiredDoceTargetOrg } from '../../../common/flags/flags.js';
 import { activatePipeline, updatePipelineRecord, PipelineUpdateResult } from '../../../utils/activatePipeline.js';
 import { fetchPipelineStages } from '../../../utils/pipelineUtils.js';
 import { PipelineStageRecord } from '../../../utils/types.js';
@@ -31,7 +32,7 @@ export default class DevopsPipelineUpdate extends SfCommand<PipelineUpdateResult
   public static readonly examples = messages.getMessages('examples');
 
   public static readonly flags = {
-    'target-org': Flags.requiredOrg(),
+    'target-org': requiredDoceTargetOrg(),
     'api-version': Flags.orgApiVersion(),
     'pipeline-id': Flags.salesforceId({
       summary: messages.getMessage('flags.pipeline-id.summary'),
