@@ -82,6 +82,29 @@ describe('createPullRequest utilities', () => {
       expect(result.targetBranch).to.equal('integration');
     });
 
+    it('normalizes the GitLab provider', async () => {
+      queryStub.onFirstCall().resolves({
+        records: [
+          {
+            Id: '0Wx000000000001',
+            Name: 'WI-000001',
+            Subject: 'Fix login bug',
+            DevopsProjectId: '1Qg000000000001',
+            DevopsPipelineStageId: null,
+            SourceCodeRepositoryBranch: {
+              Name: 'feature/WI-000001',
+              SourceCodeRepository: { Name: 'myrepo', Provider: 'GITLAB' },
+            },
+          },
+        ],
+      });
+      queryStub.onSecondCall().resolves({ records: [] });
+
+      const result = await fetchWorkItemDetail(connectionStub, { name: 'WI-000001' });
+
+      expect(result.provider).to.equal('gitlab');
+    });
+
     it('returns undefined branchName when no branch', async () => {
       queryStub.onFirstCall().resolves({
         records: [
@@ -138,6 +161,15 @@ describe('createPullRequest utilities', () => {
       const call = requestStub.firstCall.args[0] as { method: string; url: string };
       expect(call.method).to.equal('POST');
       expect(call.url).to.include('/connect/devops/workItems/0Wx000000000001/review');
+    });
+
+    it('returns the GitLab review url', async () => {
+      requestStub.resolves({ reviewUrl: 'https://gitlab.com/my-group/team-a/myrepo/-/merge_requests/3' });
+
+      const result = await createPullRequest(connectionStub, '0Wx000000000001');
+
+      expect(result.success).to.be.true;
+      expect(result.url).to.equal('https://gitlab.com/my-group/team-a/myrepo/-/merge_requests/3');
     });
 
     it('returns success with undefined url when reviewUrl is absent', async () => {

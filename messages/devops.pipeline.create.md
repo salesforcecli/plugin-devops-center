@@ -20,7 +20,7 @@ URL of an existing repository or the name of a repository to create.
 
 # flags.repo-type.summary
 
-Type of the source code repository. Required when creating a repository using '--create-repo'.
+Type of the source code repository: %s. Required when creating a repository using '--create-repo'.
 
 # flags.create-repo.summary
 
@@ -28,7 +28,7 @@ Create a repository if it doesn't exist.
 
 # flags.repo-owner.summary
 
-Owner (organization or user) of the GitHub repository. Required when creating a GitHub repository using '--create-repo'.
+Owner of the repository: a GitHub organization or user, or a GitLab namespace path such as my-group/team-a. Required when creating a GitHub or GitLab repository using '--create-repo'.
 
 # flags.bitbucket-workspace.summary
 
@@ -64,6 +64,14 @@ ID of a project to associate with the pipeline. Repeat the flag to associate mul
 
       <%= config.bin %> <%= command.id %> --target-org my-devops-org --name "Release Pipeline" --repo https://bitbucket.org/myworkspace/myrepo
 
+- Create a pipeline and associate it with an existing GitLab repository:
+
+      <%= config.bin %> <%= command.id %> --target-org my-devops-org --name "Release Pipeline" --repo https://gitlab.com/my-group/team-a/myrepo
+
+- Create a pipeline and create a new GitLab repository in a group or subgroup:
+
+      <%= config.bin %> <%= command.id %> --target-org my-devops-org --name "Release Pipeline" --repo my-new-repo --repo-type gitlab --repo-owner my-group/team-a --create-repo
+
 - Create a pipeline with custom stage names instead of the default stages:
 
       <%= config.bin %> <%= command.id %> --target-org my-devops-org --name "Release Pipeline" --repo https://github.com/myorg/myrepo --stage Dev --stage QA --stage Prod
@@ -74,7 +82,7 @@ ID of a project to associate with the pipeline. Repeat the flag to associate mul
 
 # error.RepoTypeRequired
 
-The --repo-type flag is required when using --create-repo. Specify --repo-type github or --repo-type bitbucket.
+The --repo-type flag is required when using --create-repo. Specify one of these repository types: %s.
 
 # error.RepoOwnerNotFound
 
@@ -98,7 +106,7 @@ Failed to validate repository "%s". When using an existing repository, provide t
 
 # error.RepoOwnerRequired
 
-The --repo-owner flag is required when creating a GitHub repository with --create-repo. Specify the GitHub organization or user that will own the repository.
+The --repo-owner flag is required when creating a %s repository with --create-repo. Specify the %s that will own the repository.
 
 # error.BitbucketWorkspaceRequired
 
@@ -111,3 +119,7 @@ No VCS credentials found for repository "%s". Connect to Bitbucket in your DevOp
 # error.RepoTypeDetectionFailed
 
 Unable to detect the repository type from the URL "%s". Use --repo-type to specify the repository type.
+
+# error.VcsProviderNotEnabled
+
+The %s repository type isn't available in your DevOps Center org. Verify that this provider is enabled for your org and connected in DevOps Center, then try again.

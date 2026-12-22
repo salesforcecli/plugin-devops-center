@@ -161,6 +161,7 @@ describe('devops pipeline create', () => {
         }
 
         expect(ctx.stderr).to.contain('--repo-type flag is required');
+        expect(ctx.stderr).to.contain('github, bitbucket, gitlab');
       });
   });
 
@@ -190,6 +191,8 @@ describe('devops pipeline create', () => {
         }
 
         expect(ctx.stderr).to.contain('--repo-owner flag is required');
+        expect(ctx.stderr).to.contain('creating a GitHub repository');
+        expect(ctx.stderr).to.contain('GitHub organization or user');
       });
   });
 
@@ -399,6 +402,161 @@ describe('devops pipeline create', () => {
         }
 
         expect(ctx.stderr).to.contain('Unable to detect the repository type');
+      });
+  });
+
+  describe('create with existing GitLab repo URL', () => {
+    test
+      .stdout()
+      .stderr()
+      .it('detects gitlab and creates the pipeline', async (ctx) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        sandbox.stub(Org, 'create' as any).returns(mockOrg);
+        detectRepoTypeStub.returns('gitlab');
+        createPipelineStub.resolves({
+          success: true,
+          pipelineId: '0XB000000000005',
+          name: 'Release Pipeline',
+          status: 'Inactive',
+          repository: { repoUrl: 'https://gitlab.com/my-group/team-a/myrepo', repoType: 'gitlab', created: false },
+        });
+
+        await CreateCommand.run([
+          '--target-org',
+          'testOrg',
+          '--name',
+          'Release Pipeline',
+          '--repo',
+          'https://gitlab.com/my-group/team-a/myrepo',
+        ]);
+
+        expect(createPipelineStub.firstCall.args[0]).to.include({ repoType: 'gitlab', createRepo: false });
+        expect(ctx.stdout).to.contain('https://gitlab.com/my-group/team-a/myrepo (gitlab)');
+      });
+  });
+
+  describe('--create-repo without --repo-owner for gitlab', () => {
+    test
+      .stdout()
+      .stderr()
+      .it('errors when --repo-owner is missing for gitlab', async (ctx) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        sandbox.stub(Org, 'create' as any).returns(mockOrg);
+
+        try {
+          await CreateCommand.run([
+            '--target-org',
+            'testOrg',
+            '--name',
+            'Pipeline',
+            '--repo',
+            'my-repo',
+            '--repo-type',
+            'gitlab',
+            '--create-repo',
+          ]);
+          expect.fail('should have thrown');
+        } catch {
+          // expected
+        }
+
+        expect(ctx.stderr).to.contain('--repo-owner flag is required');
+        expect(ctx.stderr).to.contain('creating a GitLab repository');
+        expect(ctx.stderr).to.contain('GitLab namespace path');
+        expect(createPipelineStub.called).to.be.false;
+      });
+  });
+
+  describe('create with --create-repo for gitlab', () => {
+    test
+      .stdout()
+      .stderr()
+      .it('passes the namespace as the owner and skips GitHub owner validation', async (ctx) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        sandbox.stub(Org, 'create' as any).returns(mockOrg);
+        createPipelineStub.resolves({
+          success: true,
+          pipelineId: '0XB000000000006',
+          name: 'Release Pipeline',
+          status: 'Inactive',
+          repository: { repoUrl: 'my-new-repo', repoType: 'gitlab', created: true },
+        });
+
+        await CreateCommand.run([
+          '--target-org',
+          'testOrg',
+          '--name',
+          'Release Pipeline',
+          '--repo',
+          'my-new-repo',
+          '--repo-type',
+          'gitlab',
+          '--repo-owner',
+          'my-group/team-a',
+          '--create-repo',
+        ]);
+
+        expect(validateGitHubOwnerStub.called).to.be.false;
+        expect(createPipelineStub.firstCall.args[0]).to.include({
+          repoType: 'gitlab',
+          createRepo: true,
+          repoOwner: 'my-group/team-a',
+        });
+        expect(ctx.stdout).to.contain('Created repository: my-new-repo (gitlab)');
+      });
+  });
+
+  describe('provider not enabled in the org', () => {
+    test
+      .stdout()
+      .stderr()
+      .it('shows provider-not-enabled error', async (ctx) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        sandbox.stub(Org, 'create' as any).returns(mockOrg);
+        detectRepoTypeStub.returns('gitlab');
+        createPipelineStub.rejects(new Error('Unsupported Provider gitlab'));
+
+        try {
+          await CreateCommand.run([
+            '--target-org',
+            'testOrg',
+            '--name',
+            'Pipeline',
+            '--repo',
+            'https://gitlab.com/my-group/myrepo',
+          ]);
+          expect.fail('should have thrown');
+        } catch {
+          // expected
+        }
+
+        expect(ctx.stderr).to.contain("gitlab repository type isn't available");
+      });
+  });
+
+  describe('rethrows provider API errors', () => {
+    test
+      .stdout()
+      .stderr()
+      .it('rethrows a GitHub API error unchanged', async () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        sandbox.stub(Org, 'create' as any).returns(mockOrg);
+        detectRepoTypeStub.returns('github');
+        createPipelineStub.rejects(new Error('GITHUB_API_ERROR:Bad credentials'));
+
+        try {
+          await CreateCommand.run([
+            '--target-org',
+            'testOrg',
+            '--name',
+            'Pipeline',
+            '--repo',
+            'https://github.com/myorg/myrepo',
+          ]);
+          expect.fail('should have thrown');
+        } catch (e: unknown) {
+          expect((e as Error).message).to.equal('GITHUB_API_ERROR:Bad credentials');
+        }
       });
   });
 

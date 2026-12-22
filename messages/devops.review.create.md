@@ -4,7 +4,7 @@ Create a pull request for a work item branch.
 
 # description
 
-Creates a pull request via the Salesforce DevOps Center API, using the VCS credentials stored in the org. Works with GitHub and Bitbucket without requiring local VCS authentication.
+Creates a pull request via the Salesforce DevOps Center API, using the VCS credentials stored in the org. Works with any VCS provider connected to DevOps Center, such as GitHub, Bitbucket, or GitLab, without requiring local VCS authentication.
 
 # flags.work-item-name.summary
 
