@@ -1,3 +1,9 @@
+## [2.3.23](https://github.com/salesforcecli/plugin-devops-center/compare/2.3.22...2.3.23) (2026-12-22)
+
+### Bug Fixes
+
+- **deps:** bump http-cache-semantics from 4.1.1 to 4.3.0 ([7b84f5f](https://github.com/salesforcecli/plugin-devops-center/commit/7b84f5f4db452a9c19c946000443f53d9e60d79a))
+
 ## [2.3.22](https://github.com/salesforcecli/plugin-devops-center/compare/2.3.21...2.3.22) (2026-12-16)
 
 ### Bug Fixes
