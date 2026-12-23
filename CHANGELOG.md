@@ -1,3 +1,9 @@
+## [2.3.24](https://github.com/salesforcecli/plugin-devops-center/compare/2.3.23...2.3.24) (2026-12-23)
+
+### Bug Fixes
+
+- **deps:** bump es-toolkit from 1.52.0 to 1.54.0 ([c7772f4](https://github.com/salesforcecli/plugin-devops-center/commit/c7772f4dddfdac3b38889905dfc3c22167023e51))
+
 ## [2.3.23](https://github.com/salesforcecli/plugin-devops-center/compare/2.3.22...2.3.23) (2026-12-22)
 
 ### Bug Fixes
