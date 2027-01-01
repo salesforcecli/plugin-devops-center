@@ -26,6 +26,7 @@ import {
 } from './pipelineUtils.js';
 import { WorkItemQueryRecord } from './types.js';
 import { escapeSOQL, validateSalesforceId } from './soqlUtils.js';
+import { normalizeProvider } from './vcsProviders.js';
 
 export type WorkItemDetail = {
   workItemId: string;
@@ -54,13 +55,6 @@ type ReviewResponse = {
   error?: string;
   message?: string;
 };
-
-function normalizeProvider(provider: unknown): string | undefined {
-  if (!provider) return undefined;
-  const normalized = String(provider).toLowerCase();
-  if (normalized === 'bitbucketcloud') return 'bitbucket';
-  return normalized;
-}
 
 /**
  * Queries a work item (by Name or Id) and resolves info needed to create a pull request.

@@ -18,6 +18,7 @@ import { execSync } from 'node:child_process';
 import { Connection } from '@salesforce/core';
 import { PipelineStageRecord } from './types.js';
 import { fetchPipelineStages, computeFirstStageId } from './pipelineUtils.js';
+import { detectVcsProvider } from './vcsProviders.js';
 
 export type RepoInfo = {
   repoUrl: string;
@@ -62,13 +63,11 @@ type ConnectPipelineResponse = {
 const DEFAULT_STAGE_NAMES = ['Integration', 'UAT', 'Staging', 'Production'];
 
 /**
- * Detects repo type from a URL. Returns 'github' or 'bitbucket', or undefined.
+ * Detects repo type from a URL, such as 'github', 'bitbucket', or 'gitlab'. Returns undefined
+ * when the URL doesn't match a supported provider.
  */
 export function detectRepoType(repoUrl: string): string | undefined {
-  const lower = repoUrl.toLowerCase();
-  if (lower.includes('github.com')) return 'github';
-  if (lower.includes('bitbucket.org')) return 'bitbucket';
-  return undefined;
+  return detectVcsProvider(repoUrl)?.key;
 }
 
 /**

@@ -46,7 +46,7 @@ export type ProjectStagesContext = {
   firstStageId: string | undefined;
 };
 
-export type VcsType = 'GITHUB' | 'BITBUCKET';
+export type { VcsType } from './vcsProviders.js';
 
 export type SourceCodeRepositoryQueryRecord = {
   Name: string | null;

@@ -24,6 +24,7 @@ import {
   GitHubOwnerNotFoundError,
 } from '../../../utils/createPipeline.js';
 import { resolveGitHubToken } from '../../../utils/createPullRequest.js';
+import { getVcsProvider, getVcsProviderKeys } from '../../../utils/vcsProviders.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
 const messages = Messages.loadMessages('@salesforce/plugin-devops-center', 'devops.pipeline.create');
@@ -48,8 +49,8 @@ export default class DevopsPipelineCreate extends SfCommand<CreatePipelineResult
       required: true,
     }),
     'repo-type': Flags.string({
-      summary: messages.getMessage('flags.repo-type.summary'),
-      options: ['github', 'bitbucket'],
+      summary: messages.getMessage('flags.repo-type.summary', [getVcsProviderKeys().join(', ')]),
+      options: getVcsProviderKeys(),
     }),
     'create-repo': Flags.boolean({
       summary: messages.getMessage('flags.create-repo.summary'),
@@ -83,14 +84,19 @@ export default class DevopsPipelineCreate extends SfCommand<CreatePipelineResult
     const repoType = this.resolveRepoType(flags['repo-type'], flags['repo'], flags['create-repo']);
 
     if (flags['create-repo']) {
-      if (repoType === 'bitbucket') {
-        if (!flags['bitbucket-workspace']) {
-          this.error(messages.getMessage('error.BitbucketWorkspaceRequired'));
-        }
-      } else {
-        if (!flags['repo-owner']) {
-          this.error(messages.getMessage('error.RepoOwnerRequired'));
-        }
+      const provider = getVcsProvider(repoType);
+      const ownerFlag = provider?.createRepoOwnerFlag ?? 'repo-owner';
+      if (!flags[ownerFlag]) {
+        this.error(
+          ownerFlag === 'bitbucket-workspace'
+            ? messages.getMessage('error.BitbucketWorkspaceRequired')
+            : messages.getMessage('error.RepoOwnerRequired', [
+                provider?.label ?? repoType,
+                provider?.ownerLabel ?? 'owner',
+              ])
+        );
+      }
+      if (repoType === 'github' && flags['repo-owner']) {
         try {
           const token = await resolveGitHubToken();
           await validateGitHubOwner(flags['repo-owner'], token);
@@ -122,7 +128,7 @@ export default class DevopsPipelineCreate extends SfCommand<CreatePipelineResult
       if (errMsg.includes('sObject type') && errMsg.includes('is not supported')) {
         this.error(commonErrorMessages.getMessage('error.DevopsCenterNotEnabled'));
       }
-      this.handleApiError(errMsg, flags['repo']);
+      this.handleApiError(errMsg, flags['repo'], repoType);
       throw error;
     }
 
@@ -137,7 +143,7 @@ export default class DevopsPipelineCreate extends SfCommand<CreatePipelineResult
 
   private resolveRepoType(flagRepoType: string | undefined, repo: string, isCreateRepo: boolean): string {
     if (isCreateRepo && !flagRepoType) {
-      this.error(messages.getMessage('error.RepoTypeRequired'));
+      this.error(messages.getMessage('error.RepoTypeRequired', [getVcsProviderKeys().join(', ')]));
     }
     if (flagRepoType) return flagRepoType;
 
@@ -148,7 +154,10 @@ export default class DevopsPipelineCreate extends SfCommand<CreatePipelineResult
     return detected;
   }
 
-  private handleApiError(errMsg: string, repo: string): void {
+  private handleApiError(errMsg: string, repo: string, repoType: string): void {
+    if (errMsg.includes('Unsupported Provider')) {
+      this.error(messages.getMessage('error.VcsProviderNotEnabled', [repoType]));
+    }
     if (errMsg.includes('REPOSITORY_CREATION_FAILED')) {
       if (errMsg.includes('Repository not found') || errMsg.includes('fatal: repository')) {
         this.error(messages.getMessage('error.RepoOwnerNotFound', [repo]));

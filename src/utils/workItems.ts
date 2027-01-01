@@ -25,22 +25,7 @@ import {
 } from './pipelineUtils.js';
 import { WorkItem, ProjectStagesContext, VcsType, WorkItemQueryRecord } from './types.js';
 import { validateSalesforceId } from './soqlUtils.js';
-
-function normalizeProvider(provider: unknown): string | undefined {
-  if (!provider) return undefined;
-  const normalized = String(provider).toLowerCase();
-  if (normalized === 'bitbucketcloud') {
-    return 'bitbucket';
-  }
-  return normalized;
-}
-
-function providerToVcsType(provider: unknown): VcsType | undefined {
-  const normalized = normalizeProvider(provider);
-  if (normalized === 'github') return 'GITHUB';
-  if (normalized === 'bitbucket') return 'BITBUCKET';
-  return undefined;
-}
+import { getVcsProvider, normalizeProvider, VcsProvider } from './vcsProviders.js';
 
 function extractOwnerFromVcsPayload(payload: unknown): string | undefined {
   if (!payload) return undefined;
@@ -75,21 +60,19 @@ async function fetchVcsOwnersForRecords(
   records: WorkItemQueryRecord[]
 ): Promise<Map<string, string>> {
   const providerOwnerMap = new Map<string, string>();
-  const vcsTypes = new Set<VcsType>();
+  const providers = new Set<VcsProvider>();
 
   for (const item of records) {
-    const provider = item.SourceCodeRepositoryBranch?.SourceCodeRepository?.Provider;
-    const vcsType = providerToVcsType(provider);
-    if (vcsType) vcsTypes.add(vcsType);
+    const vcsProvider = getVcsProvider(item.SourceCodeRepositoryBranch?.SourceCodeRepository?.Provider);
+    if (vcsProvider?.ownerSources.includes('connectApi')) providers.add(vcsProvider);
   }
 
   await Promise.all(
-    Array.from(vcsTypes).map(async (vcsType) => {
+    Array.from(providers).map(async (vcsProvider) => {
       try {
-        const owner = await fetchOwnerByVcsType(connection, vcsType);
+        const owner = await fetchOwnerByVcsType(connection, vcsProvider.vcsType);
         if (!owner) return;
-        if (vcsType === 'GITHUB') providerOwnerMap.set('github', owner);
-        else if (vcsType === 'BITBUCKET') providerOwnerMap.set('bitbucket', owner);
+        providerOwnerMap.set(vcsProvider.key, owner);
       } catch {
         // Fall back to RepositoryOwner from work item when Connect API owner lookup fails.
       }
@@ -106,25 +89,19 @@ function buildRepositoryInfo(
   const repoName = item.SourceCodeRepositoryBranch?.SourceCodeRepository?.Name ?? undefined;
   const provider = item.SourceCodeRepositoryBranch?.SourceCodeRepository?.Provider;
   const normalizedProvider = normalizeProvider(provider);
+  const vcsProvider = getVcsProvider(provider);
   const ownerFromConnectApi = normalizedProvider ? providerOwnerMap?.get(normalizedProvider) : undefined;
   const ownerFromRepository = item.SourceCodeRepositoryBranch?.SourceCodeRepository?.RepositoryOwner ?? undefined;
-  const repoOwner =
-    normalizedProvider === 'bitbucket'
-      ? ownerFromRepository ?? ownerFromConnectApi
-      : ownerFromConnectApi ?? ownerFromRepository;
+  const ownerSources = vcsProvider?.ownerSources ?? ['connectApi', 'repository'];
+  const repoOwner = ownerSources
+    .map((source) => (source === 'connectApi' ? ownerFromConnectApi : ownerFromRepository))
+    .find((owner) => owner !== undefined);
 
   let repoUrl: string | undefined;
   let repoType: string | undefined;
   if (normalizedProvider && repoOwner && repoName) {
-    if (normalizedProvider === 'github') {
-      repoType = 'github';
-      repoUrl = `https://github.com/${repoOwner}/${repoName}`;
-    } else if (normalizedProvider === 'bitbucket') {
-      repoType = 'bitbucket';
-      repoUrl = `https://bitbucket.org/${repoOwner}/${repoName}`;
-    } else {
-      repoType = normalizedProvider;
-    }
+    repoType = normalizedProvider;
+    repoUrl = vcsProvider?.repoUrl({ owner: repoOwner, name: repoName });
   }
   return { repoUrl, repoType };
 }

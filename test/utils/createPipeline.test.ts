@@ -122,8 +122,12 @@ describe('createPipeline utilities', () => {
       expect(detectRepoType('https://bitbucket.org/myorg/myrepo')).to.equal('bitbucket');
     });
 
+    it('detects gitlab from URL', () => {
+      expect(detectRepoType('https://gitlab.com/my-group/team-a/myrepo')).to.equal('gitlab');
+    });
+
     it('returns undefined for unknown URLs', () => {
-      expect(detectRepoType('https://gitlab.com/myorg/myrepo')).to.be.undefined;
+      expect(detectRepoType('https://example.com/myorg/myrepo')).to.be.undefined;
     });
 
     it('returns undefined for plain repo names', () => {
@@ -229,6 +233,36 @@ describe('createPipeline utilities', () => {
       const providerInfo = JSON.parse(body.repoProviderInfo as string) as Record<string, string>;
       expect(providerInfo.bitbucketWorkspace).to.equal('myworkspace');
       expect(providerInfo.bitbucketProjectKey).to.equal('PROJ');
+    });
+
+    it('sends correct payload for creating a new GitLab repo', async () => {
+      (connectionStub.request as sinon.SinonStub).resolves({
+        id: '0XB000000000005',
+        message: 'Pipeline and repo created',
+        status: 'Inactive',
+      });
+      (connectionStub.getApiVersion as sinon.SinonStub).returns('65.0');
+
+      const result = await createPipeline({
+        connection: connectionStub,
+        name: 'GitLab Pipeline',
+        repo: 'my-gl-repo',
+        repoType: 'gitlab',
+        createRepo: true,
+        repoOwner: 'my-group/team-a',
+      });
+
+      expect(result.success).to.be.true;
+      expect(result.repository?.repoType).to.equal('gitlab');
+
+      const callArgs = (connectionStub.request as sinon.SinonStub).firstCall.args[0] as { body: string };
+      const body = JSON.parse(callArgs.body) as Record<string, unknown>;
+      expect(body.vcsType).to.equal('gitlab');
+      expect(body.createVcsRepo).to.be.true;
+      expect(body.vcsRepoName).to.equal('my-gl-repo');
+      expect(body.vcsRepoOwner).to.equal('my-group/team-a');
+      expect(body).to.not.have.property('vcsRepoUrl');
+      expect(body).to.not.have.property('repoProviderInfo');
     });
 
     it('uses custom stage names when stages are provided', async () => {

@@ -18,6 +18,7 @@ import { expect } from '@oclif/test';
 import sinon from 'sinon';
 import { Connection } from '@salesforce/core';
 import esmock from 'esmock';
+import type { fetchWorkItems as FetchWorkItemsType } from '../../src/utils/workItems.js';
 
 const MOCK_RECORD = {
   Id: 'WI001',
@@ -128,6 +129,86 @@ describe('fetchWorkItems', () => {
 
     expect(result[0].SourceCodeRepository?.repoUrl).to.include('bitbucket.org');
     expect(result[0].SourceCodeRepository?.repoType).to.equal('bitbucket');
+  });
+
+  it('uses the Connect API owner for bitbucket when RepositoryOwner is missing', async () => {
+    const bbRecord = {
+      ...MOCK_RECORD,
+      SourceCodeRepositoryBranch: {
+        ...MOCK_RECORD.SourceCodeRepositoryBranch,
+        SourceCodeRepository: { Name: 'my-repo', Provider: 'BitbucketCloud', RepositoryOwner: null },
+      },
+    };
+    (connectionStub.query as sinon.SinonStub).resolves({ records: [bbRecord] });
+    (connectionStub.request as sinon.SinonStub).resolves({ owner: 'myworkspace' });
+
+    const { fetchWorkItems } = await esmock<{ fetchWorkItems: typeof FetchWorkItemsType }>(
+      '../../src/utils/workItems.js',
+      {
+        '../../src/utils/pipelineUtils.js': {
+          getPipelineIdForProject: sinon.stub().resolves(undefined),
+          fetchPipelineStages: sinon.stub().resolves([]),
+        },
+      }
+    );
+
+    const result = await fetchWorkItems(connectionStub, 'PROJ001');
+
+    expect(result[0].SourceCodeRepository?.repoUrl).to.equal('https://bitbucket.org/myworkspace/my-repo');
+    expect(result[0].SourceCodeRepository?.repoType).to.equal('bitbucket');
+  });
+
+  it('maps work item with gitlab repo url from the repository namespace', async () => {
+    const glRecord = {
+      ...MOCK_RECORD,
+      SourceCodeRepositoryBranch: {
+        ...MOCK_RECORD.SourceCodeRepositoryBranch,
+        SourceCodeRepository: { Name: 'my-repo', Provider: 'GITLAB', RepositoryOwner: 'my-group/team-a' },
+      },
+    };
+    (connectionStub.query as sinon.SinonStub).resolves({ records: [glRecord] });
+    (connectionStub.request as sinon.SinonStub).resolves({ owner: 'gitlab-username' });
+
+    const { fetchWorkItems } = await esmock<{ fetchWorkItems: typeof FetchWorkItemsType }>(
+      '../../src/utils/workItems.js',
+      {
+        '../../src/utils/pipelineUtils.js': {
+          getPipelineIdForProject: sinon.stub().resolves(undefined),
+          fetchPipelineStages: sinon.stub().resolves([]),
+        },
+      }
+    );
+
+    const result = await fetchWorkItems(connectionStub, 'PROJ001');
+
+    expect(result[0].SourceCodeRepository?.repoUrl).to.equal('https://gitlab.com/my-group/team-a/my-repo');
+    expect(result[0].SourceCodeRepository?.repoType).to.equal('gitlab');
+    expect((connectionStub.request as sinon.SinonStub).called).to.be.false;
+  });
+
+  it('leaves the gitlab repo url unset when RepositoryOwner is missing', async () => {
+    const glRecord = {
+      ...MOCK_RECORD,
+      SourceCodeRepositoryBranch: {
+        ...MOCK_RECORD.SourceCodeRepositoryBranch,
+        SourceCodeRepository: { Name: 'my-repo', Provider: 'GITLAB', RepositoryOwner: null },
+      },
+    };
+    (connectionStub.query as sinon.SinonStub).resolves({ records: [glRecord] });
+
+    const { fetchWorkItems } = await esmock<{ fetchWorkItems: typeof FetchWorkItemsType }>(
+      '../../src/utils/workItems.js',
+      {
+        '../../src/utils/pipelineUtils.js': {
+          getPipelineIdForProject: sinon.stub().resolves(undefined),
+          fetchPipelineStages: sinon.stub().resolves([]),
+        },
+      }
+    );
+
+    const result = await fetchWorkItems(connectionStub, 'PROJ001');
+
+    expect(result[0].SourceCodeRepository).to.be.undefined;
   });
 
   it('handles record with no SourceCodeRepositoryBranch', async () => {
