@@ -18,6 +18,10 @@ Number of minutes to wait for command to complete and display results.
 
 Username or alias of the DevOps Center org.
 
+# flags.target-org.summary
+
+Username or alias of the DevOps Center org. Defaults to `target-devops-center` or `target-org` configuration variables, respectively. Required if neither is set.
+
 # flags.job-id.summary
 
 Job ID of the pipeline deploy operation you want to resume.
@@ -51,3 +55,7 @@ Show concise output of the command result.
 # errors.NoDefaultDoceEnv
 
 Before you run a DevOps Center CLI command, you must first use one of the "org login" commands to authorize the org in which DevOps Center is installed. Then, when you run a DevOps Center command, be sure that you specify the DevOps Center org username with the "--devops-center-username" flag. Alternatively, you can set the "target-devops-center" configuration variable to the username with the "config set" command.
+
+# errors.NoDefaultDoceTargetOrg
+
+No DevOps Center org found. Use -o or --target-org to specify the org, or set the "target-devops-center" configuration variable with the "config set" command.

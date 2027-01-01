@@ -16,6 +16,7 @@
 
 import { Messages, Org } from '@salesforce/core';
 import { SfCommand, Flags } from '@salesforce/sf-plugins-core';
+import { requiredDoceTargetOrg } from '../../../common/flags/flags.js';
 import { getRequestStatus, RequestStatusResult } from '../../../utils/getRequestStatus.js';
 import { colorStatus } from '../../../common/outputService/outputUtils.js';
 import { AsyncOperationStatus } from '../../../common/types.js';
@@ -30,7 +31,7 @@ export default class DevopsRequestStatus extends SfCommand<RequestStatusResult> 
   public static readonly examples = messages.getMessages('examples');
 
   public static readonly flags = {
-    'target-org': Flags.requiredOrg(),
+    'target-org': requiredDoceTargetOrg(),
     'api-version': Flags.orgApiVersion(),
     'request-token': Flags.string({
       summary: messages.getMessage('flags.request-token.summary'),

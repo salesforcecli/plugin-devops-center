@@ -16,6 +16,7 @@
 
 import { Messages, Org } from '@salesforce/core';
 import { SfCommand, Flags } from '@salesforce/sf-plugins-core';
+import { requiredDoceTargetOrg } from '../../../../common/flags/flags.js';
 import { validateSalesforceId } from '../../../../utils/soqlUtils.js';
 
 Messages.importMessagesDirectoryFromMetaUrl(import.meta.url);
@@ -34,7 +35,7 @@ export default class DevopsPipelineStageUpdate extends SfCommand<PipelineStageUp
   public static readonly examples = messages.getMessages('examples');
 
   public static readonly flags = {
-    'target-org': Flags.requiredOrg(),
+    'target-org': requiredDoceTargetOrg(),
     'api-version': Flags.orgApiVersion(),
     'stage-id': Flags.salesforceId({
       summary: messages.getMessage('flags.stage-id.summary'),
